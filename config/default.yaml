@@ -1,0 +1,16 @@
+primary_language: en
+secondary_language: ko
+
+# Merge rules: "dual_line", "single_line", "secondary_only"
+# "dual_line"      → "English text\nKorean text"
+# "single_line"    → "English text / Korean text"
+# "secondary_only" → "Korean text"
+default_rule: dual_line
+
+dialogue_separator: "\n"
+item_separator: " / "
+multiline_separator: "\n━━━\n"
+
+# namespace_pattern → merge_rule
+# PROVISIONAL: update after Stage 0 discovery with real namespace patterns
+rules: {}
