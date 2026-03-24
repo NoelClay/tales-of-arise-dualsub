@@ -24,23 +24,26 @@ public class UAssetMerger
         var enAsset = new UAsset(enAssetPath, EngineVersion.VER_UE4_20);
         var koAsset = new UAsset(koAssetPath, EngineVersion.VER_UE4_20);
 
+        // Build KO lookup by finding Id+Text properties by NAME (not position)
+        // This handles both StringDictionary (Id at [0], Text at [1])
+        // and MessageData formats (Id at [3], Text at [4])
         var koTexts = new Dictionary<string, string>();
         foreach (var export in koAsset.Exports)
         {
-            if (export is NormalExport ne && ne.Data.Count >= 2
-                && ne.Data[0] is StrPropertyData idProp
-                && ne.Data[1] is TextPropertyData textProp)
-            {
+            if (export is not NormalExport ne) continue;
+            var idProp = ne.Data.OfType<StrPropertyData>().FirstOrDefault(p => p.Name.ToString() == "Id");
+            var textProp = ne.Data.OfType<TextPropertyData>().FirstOrDefault(p => p.Name.ToString() == "Text");
+            if (idProp != null && textProp != null)
                 koTexts[idProp.Value.Value] = textProp.CultureInvariantString?.ToString() ?? "";
-            }
         }
 
         int total = 0, merged = 0, skipped = 0;
         foreach (var export in enAsset.Exports)
         {
-            if (export is not NormalExport ne || ne.Data.Count < 2) continue;
-            if (ne.Data[0] is not StrPropertyData enId) continue;
-            if (ne.Data[1] is not TextPropertyData enText) continue;
+            if (export is not NormalExport ne) continue;
+            var enId = ne.Data.OfType<StrPropertyData>().FirstOrDefault(p => p.Name.ToString() == "Id");
+            var enText = ne.Data.OfType<TextPropertyData>().FirstOrDefault(p => p.Name.ToString() == "Text");
+            if (enId == null || enText == null) continue;
 
             total++;
             string enStr = enText.CultureInvariantString?.ToString() ?? "";

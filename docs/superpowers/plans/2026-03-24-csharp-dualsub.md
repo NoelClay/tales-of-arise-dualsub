@@ -559,11 +559,13 @@ public class UAssetMerger
         var koTexts = new Dictionary<string, string>();
         foreach (var export in koAsset.Exports)
         {
-            if (export is NormalExport ne && ne.Data.Count >= 2
-                && ne.Data[0] is StrPropertyData idProp
-                && ne.Data[1] is TextPropertyData textProp)
+            if (export is NormalExport ne)
             {
-                koTexts[idProp.Value.Value] = textProp.CultureInvariantString?.ToString() ?? "";
+                // Find Id and Text by NAME, not position — works for both StringDictionary and MessageData formats
+                var idProp = ne.Data.OfType<StrPropertyData>().FirstOrDefault(p => p.Name.ToString() == "Id");
+                var textProp = ne.Data.OfType<TextPropertyData>().FirstOrDefault(p => p.Name.ToString() == "Text");
+                if (idProp != null && textProp != null)
+                    koTexts[idProp.Value.Value] = textProp.CultureInvariantString?.ToString() ?? "";
             }
         }
 
@@ -571,9 +573,11 @@ public class UAssetMerger
 
         foreach (var export in enAsset.Exports)
         {
-            if (export is not NormalExport ne || ne.Data.Count < 2) continue;
-            if (ne.Data[0] is not StrPropertyData enId) continue;
-            if (ne.Data[1] is not TextPropertyData enText) continue;
+            if (export is not NormalExport ne) continue;
+            // Find Id and Text by NAME — works for StringDictionary (pos 0,1) and MessageData (pos 3,4)
+            var enId = ne.Data.OfType<StrPropertyData>().FirstOrDefault(p => p.Name.ToString() == "Id");
+            var enText = ne.Data.OfType<TextPropertyData>().FirstOrDefault(p => p.Name.ToString() == "Text");
+            if (enId == null || enText == null) continue;
 
             total++;
             string enStr = enText.CultureInvariantString?.ToString() ?? "";

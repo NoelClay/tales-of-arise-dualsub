@@ -69,35 +69,63 @@ Total: ~1,625 `.uasset` + ~1,625 `.uexp` = ~3,250 files per language.
 Languages: en-US, ko-KR (12 total, we use these 2).
 PAK chunks: text files are spread across pakchunk0 through pakchunk3. Extract from all 4.
 
-### StringDictionary Export Format (verified via UAssetAPI spike)
+### Export Formats (verified via UAssetAPI spike)
 
-Each `.uasset/.uexp` pair contains multiple `NormalExport` objects named `StringDictionaryData_N`.
-Each export has exactly **2 properties**:
+The game uses **two distinct export formats** for text. Both share the same property names (`Id` + `Text`) but differ in structure. The merger must handle both.
+
+#### Format A: StringDictionary (UI/menu/battle/system text)
+
+Each `.uasset/.uexp` contains multiple `NormalExport` objects named `StringDictionaryData_N`.
+Each export has exactly **2 properties** at fixed positions:
 
 ```csharp
 Export: StringDictionaryData_30 (2 properties)
-  [0] StrPropertyData   Name="Id"   Value="ESCAPE_SUCCESS"      // text key
-  [1] TextPropertyData  Name="Text" CultureInvariantString="You fled."  // EN
-  [1] TextPropertyData  Name="Text" CultureInvariantString="도망쳤다…"   // KO (same structure)
+  [0] StrPropertyData   Name="Id"   Value="ESCAPE_SUCCESS"
+  [1] TextPropertyData  Name="Text" CultureInvariantString="You fled."
 ```
 
-- **Property type for text: `TextPropertyData`** (NOT `StrPropertyData`)
-- **Text value is in `CultureInvariantString`** (type `FString`)
-- **Property type for key: `StrPropertyData`**
-- FString auto-detects encoding: ASCII for English, UTF-16-LE for Korean/merged
+#### Format B: MessageData (story dialogue, skits, events)
 
-### Merge Method (verified via spike)
+Each `.uasset/.uexp` contains multiple `NormalExport` objects named `MessageData_N`.
+Each export has **4-5 properties** with `Id` and `Text` at variable positions:
 
 ```csharp
-// Read CultureInvariantString
-string enText = textProp.CultureInvariantString?.ToString() ?? "";
-// Set merged text
-textProp.CultureInvariantString = FString.FromString($"{enText}\n{koText}");
-// Save — UAssetAPI handles .uasset header recalculation + .uexp reserialization
-enAsset.Write(outputPath);
+Export: MessageData_1 (5 properties)
+  [0] StrPropertyData   Name="VoiceLabel"  Value="VEM_010_00210_000"
+  [1] StrPropertyData   Name="CaptionId"   Value="STR_CID_SOL_001_CAPTION"
+  [2] StrPropertyData   Name="SpeakerId"   Value="CID_SOL_001"
+  [3] StrPropertyData   Name="Id"          Value="MSG_MEP_ARISE_010_00210_000"
+  [4] TextPropertyData  Name="Text"        CultureInvariantString="Hurry up!"
 ```
 
-**Spike result:** 16 entries merged, saved, re-loaded, verified. EN .uexp 6,635B → merged 7,064B.
+Note: Some MessageData exports have **no TextPropertyData** (voice-only lines with no subtitle). These must be skipped gracefully.
+
+#### Common Properties
+
+- **Text key: `StrPropertyData` with `Name="Id"`** — identifies the text entry
+- **Text value: `TextPropertyData` with `Name="Text"`** — contains `CultureInvariantString`
+- FString auto-detects encoding: ASCII for English, UTF-16-LE for Korean/merged
+
+#### Merge Implementation (IMPORTANT)
+
+**Do NOT use fixed index positions** (`ne.Data[0]`, `ne.Data[1]`). Use property name lookup:
+
+```csharp
+// Find Id and Text by NAME, not by position — works for both formats
+var idProp = ne.Data.OfType<StrPropertyData>().FirstOrDefault(p => p.Name.ToString() == "Id");
+var textProp = ne.Data.OfType<TextPropertyData>().FirstOrDefault(p => p.Name.ToString() == "Text");
+if (idProp != null && textProp != null)
+{
+    string enText = textProp.CultureInvariantString?.ToString() ?? "";
+    textProp.CultureInvariantString = FString.FromString($"{enText}\n{koText}");
+}
+```
+
+**Spike result:** StringDictionary — 16 entries merged, verified. MessageData — "Hurry up!" confirmed at `Data[4]`.
+
+### PAK Version
+
+**The mod PAK must use version V5** (matching the game's UE4.20 format). Pass `--version V5` to `repak pack`. Using the wrong version causes `LowLevelFatalError: Trailing magic number` crash on game startup.
 
 ### .uasset Header Note
 
@@ -117,18 +145,19 @@ When running in English locale, Korean glyphs may render as tofu (□□□). Th
 | `single_line` | `"English / Korean"` | Item names, character names |
 | `secondary_only` | `"Korean"` | Space-constrained UI (if needed) |
 
-Default: `dual_line` for all files. Override per path pattern in YAML config.
+Default: `single_line` for all files. Override per path pattern in YAML config.
+
+**IMPORTANT:** `dual_line` causes text overlap in UI elements (menus, settings) because the game's UI widgets have fixed line height. Use `single_line` ("en / ko") as default. Only use `dual_line` for dialogue/skit text where the subtitle area has enough vertical space.
 
 ### Classification
 
 Based on file path (not DataTable key):
 ```yaml
+default_rule: single_line
 rules:
-  "*/String/Battle/*": dual_line
-  "*/String/System/*": dual_line
-  "*/String/Game/*": dual_line
-  "*/String/MessageData/*": dual_line
-  # Override specific files if needed
+  "*/String/MessageData/*": dual_line    # story dialogue, skits — subtitle area is large
+  "*/String/LongChat/*": dual_line       # skit dialogue
+  # Everything else (Battle, System, Game, Menu) uses single_line default
 ```
 
 ### Edge Cases

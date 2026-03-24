@@ -8,3 +8,4 @@ item_separator: " / "
 repak_path: "C:\\Users\\noel\\Downloads\\repak\\repak.exe"
 rules:
   "*/String/MessageData/*": dual_line
+  "*/String/LongChat/*": dual_line
