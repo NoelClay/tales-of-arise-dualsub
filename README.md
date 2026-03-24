@@ -1,4 +1,6 @@
-# Tales of Arise 이중 자막 모드 생성기 / Tales of Arise Dual Subtitle Mod Generator
+# Tales of Arise 이중 자막 모드 생성기 / Dual Subtitle Mod Generator
+
+Steam 버전 Tales of Arise에서 영어와 한국어 자막을 동시에 표시하는 모드를 생성하는 CLI 도구입니다.
 
 ---
 
@@ -6,64 +8,75 @@
 
 ### 개요
 
-Steam 버전 Tales of Arise에서 영어와 한국어 자막을 동시에 표시하는 모드를 생성하는 C# 도구입니다. 언어 학습 및 접근성 향상을 목적으로 제작되었습니다.
-
-### 동작 방식
-
-1. 게임 PAK 아카이브에서 `en-US` 및 `ko-KR` 텍스트 파일을 추출합니다.
-2. 두 언어의 자막을 병합합니다.
-3. repak을 사용하여 모드 PAK 파일을 생성하고 게임 디렉토리에 설치합니다.
-
-내부적으로 AES 키를 사용하여 PAK 파일을 복호화하고, UAssetAPI로 StringDictionary 에셋을 파싱하며, repak으로 PAK 입출력을 처리합니다.
+게임 PAK 아카이브에서 영어(en-US)와 한국어(ko-KR) 텍스트를 추출하고, 두 언어를 병합하여 이중 자막 모드 PAK 파일을 생성합니다. 언어 학습 및 접근성 향상을 목적으로 제작되었습니다.
 
 ### 사전 요구 사항
 
 - [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
-- [repak](https://github.com/trumank/repak) — PAK 파일 패키징용 (PATH에 등록 필요)
+- [repak](https://github.com/trumank/repak/releases) (PATH에 등록하거나 config에서 경로 지정)
+- [UAssetAPI](https://github.com/atenfyr/UAssetAPI) (프로젝트 루트와 같은 레벨에 클론)
 - Tales of Arise (Steam 정품)
 
 ### 빠른 시작
 
-**1. 저장소 클론**
-
-```
-git clone https://github.com/your-repo/tales-of-arise-dualsub.git
+```bash
+# 1. 저장소 및 의존성 클론
+git clone https://github.com/NoelClay/tales-of-arise-dualsub.git
+git clone https://github.com/atenfyr/UAssetAPI.git
 cd tales-of-arise-dualsub
-```
 
-**2. 빌드**
-
-```
+# 2. 빌드
 dotnet build DualSub.sln
-```
 
-**3. 모드 생성 및 설치**
-
-```
+# 3. 모드 생성 및 설치 (한 줄로 완료)
 dotnet run --project src/DualSub -- all --game-dir "D:\SteamLibrary\steamapps\common\Tales of Arise"
+
+# 4. Steam에서 게임 언어를 English로 설정한 후 실행
 ```
 
-**4. 게임 실행**
+### 모드 제거
 
-Steam에서 Tales of Arise를 실행합니다. 이중 자막이 적용된 상태로 시작됩니다.
-
-### CLI 명령어
-
-| 명령어 | 설명 |
-|--------|------|
-| `all` | 추출, 병합, PAK 생성, 설치를 한 번에 실행 |
-| `uninstall` | 설치된 모드 제거 |
+```bash
+dotnet run --project src/DualSub -- uninstall --game-dir "D:\SteamLibrary\steamapps\common\Tales of Arise"
+```
 
 ### 설정
 
-`config/default.yaml` 파일에서 AES 키, 언어 설정, 자막 병합 규칙을 변경할 수 있습니다.
+`config/default.yaml`에서 설정 변경 가능:
+
+```yaml
+default_rule: single_line           # 기본 병합: "English / 한국어"
+rules:
+  "*/String/MessageData/*": dual_line  # 대사: "English\n한국어"
+  "*/String/LongChat/*": dual_line     # 스킷 대사
+```
+
+병합 규칙:
+- `dual_line` — 두 줄로 표시 (대사/스킷용)
+- `single_line` — 한 줄에 슬래시로 구분 (메뉴/UI용)
+- `secondary_only` — 한국어만 표시
+
+### 기술 정보
+
+- **게임 엔진**: Unreal Engine 4.20
+- **텍스트 형식**: Bandai Namco 커스텀 StringDictionary + MessageData (NormalExport)
+- **PAK 암호화**: AES-256 (키는 config에 포함)
+- **PAK 버전**: V5
+- **파싱**: UAssetAPI로 .uasset/.uexp 읽기/쓰기
+- **결과**: ~1,623개 파일, ~73,000개 텍스트 엔트리 병합
+
+### 알려진 제한
+
+- 게임이 런타임에 여러 텍스트를 합성하는 경우 (예: 지도 경로명) 이중 텍스트가 반복적으로 보일 수 있음
+- 게임 언어를 English로 설정해야 모드가 적용됨
+- 폰트 문제로 일부 한국어 글리프가 깨질 수 있음 (게임 내장 한국어 폰트 의존)
 
 ### 법적 고지
 
-- 이 도구는 교육 목적으로 제작되었습니다.
-- 게임 데이터를 배포하지 않습니다.
-- 사용을 위해서는 Tales of Arise 정품 소유가 필요합니다.
-- 게임 제작사(Bandai Namco)와 무관한 비공식 프로젝트입니다.
+- 교육 목적 프로젝트
+- 게임 데이터를 배포하지 않음 (도구만 배포)
+- Tales of Arise 정품 소유 필요
+- Bandai Namco와 무관한 비공식 프로젝트
 
 ---
 
@@ -71,65 +84,42 @@ Steam에서 Tales of Arise를 실행합니다. 이중 자막이 적용된 상태
 
 ### Overview
 
-A C# tool that generates a mod for Tales of Arise (Steam) to display both English and Korean subtitles simultaneously. Designed for language learning and accessibility.
-
-### How It Works
-
-1. Extracts `en-US` and `ko-KR` text files from the game's PAK archives.
-2. Merges subtitles from both languages.
-3. Builds a mod PAK file with repak and installs it into the game directory.
-
-Internally it decrypts PAK files using an AES key, parses StringDictionary assets via UAssetAPI, and handles PAK I/O through repak.
+Extracts English (en-US) and Korean (ko-KR) text from game PAK archives, merges them, and generates a dual subtitle mod PAK. For language learning and accessibility.
 
 ### Prerequisites
 
 - [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
-- [repak](https://github.com/trumank/repak) — for PAK packaging (must be on PATH)
+- [repak](https://github.com/trumank/repak/releases) (on PATH or set path in config)
+- [UAssetAPI](https://github.com/atenfyr/UAssetAPI) (cloned alongside this repo)
 - Tales of Arise (Steam, legitimate copy)
 
 ### Quick Start
 
-**1. Clone the repository**
-
-```
-git clone https://github.com/your-repo/tales-of-arise-dualsub.git
+```bash
+git clone https://github.com/NoelClay/tales-of-arise-dualsub.git
+git clone https://github.com/atenfyr/UAssetAPI.git
 cd tales-of-arise-dualsub
-```
-
-**2. Build**
-
-```
 dotnet build DualSub.sln
-```
-
-**3. Generate and install the mod**
-
-```
 dotnet run --project src/DualSub -- all --game-dir "D:\SteamLibrary\steamapps\common\Tales of Arise"
+# Set game language to English in Steam, then launch
 ```
 
-**4. Launch the game**
+### Uninstall
 
-Start Tales of Arise through Steam. Both subtitle tracks will be displayed simultaneously.
-
-### CLI Commands
-
-| Command | Description |
-|---------|-------------|
-| `all` | Run the full pipeline: extract, merge, pack, install |
-| `uninstall` | Remove the installed mod from the game directory |
+```bash
+dotnet run --project src/DualSub -- uninstall --game-dir "D:\SteamLibrary\steamapps\common\Tales of Arise"
+```
 
 ### Configuration
 
-Edit `config/default.yaml` to change the AES key, source languages, and subtitle merge rules.
+Edit `config/default.yaml` for merge rules. See Korean section above for details.
 
-### Legal Notice
+### Known Limitations
 
-- This project is for educational purposes only.
-- No game data is distributed.
-- Requires legitimate ownership of Tales of Arise.
-- Unofficial project, not affiliated with Bandai Namco.
+- Text concatenated at runtime by the game (e.g., map path names) may show repetitive dual text
+- Game language must be set to English for the mod to apply
+- Some Korean glyphs may not render if the game's built-in Korean font is incomplete
 
 ### License
 
-MIT License — see [LICENSE](./LICENSE) for details.
+MIT License — see [LICENSE](./LICENSE).

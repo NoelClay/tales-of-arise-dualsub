@@ -1,14 +1,34 @@
-__pycache__/
-*.pyc
-*.egg-info/
-dist/
-build/
-.venv/
-output/
-extracted/
-*.pak
+# Build output
 bin/
 obj/
 *.user
+
+# Runtime artifacts
+output/
+extracted/
+*.pak
+
+# IDE
+.vs/
+.vscode/
+
+# Python legacy
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# Spike/test artifacts
 spike/bin/
 spike/obj/
+spike/output/
+
+# Tools
+native/
+tools/
+
+# Game data (not distributed)
+aes_key.txt
+pak0_filelist.txt
+samples/

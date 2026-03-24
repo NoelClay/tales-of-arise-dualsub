@@ -5,7 +5,7 @@ default_rule: single_line
 separator: "\n"
 multiline_separator: "\n━━━\n"
 item_separator: " / "
-repak_path: "C:\\Users\\noel\\Downloads\\repak\\repak.exe"
+repak_path: "repak"
 rules:
   "*/String/MessageData/*": dual_line
   "*/String/LongChat/*": dual_line
