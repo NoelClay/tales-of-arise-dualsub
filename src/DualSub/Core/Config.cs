@@ -29,7 +29,17 @@ public class AppConfig
 
     public static AppConfig Load(string? path = null)
     {
-        path ??= Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "config", "default.yaml");
+        if (path == null)
+        {
+            // Try relative to working directory first, then relative to binary
+            var candidates = new[]
+            {
+                Path.Combine(Directory.GetCurrentDirectory(), "config", "default.yaml"),
+                Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "config", "default.yaml"),
+                Path.Combine(AppContext.BaseDirectory, "config", "default.yaml"),
+            };
+            path = candidates.FirstOrDefault(File.Exists) ?? candidates[0];
+        }
         if (!File.Exists(path))
             return new AppConfig();
         var yaml = File.ReadAllText(path);
