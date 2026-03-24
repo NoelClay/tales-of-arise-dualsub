@@ -20,7 +20,7 @@ public class RepakRunner
 
     public void Pack(string inputDir, string outputPak)
     {
-        Run($"pack \"{inputDir}\" \"{outputPak}\"");
+        Run($"pack --version V5 \"{inputDir}\" \"{outputPak}\"");
     }
 
     private void Run(string arguments)
