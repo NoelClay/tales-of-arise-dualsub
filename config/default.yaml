@@ -1,16 +1,9 @@
-primary_language: en
-secondary_language: ko
-
-# Merge rules: "dual_line", "single_line", "secondary_only"
-# "dual_line"      → "English text\nKorean text"
-# "single_line"    → "English text / Korean text"
-# "secondary_only" → "Korean text"
+aes_key: "0x61FC71A1376A29598393E2BFB976B275705F460E29399CFD1F9C060C8CD6CE40"
+primary_language: en-US
+secondary_language: ko-KR
 default_rule: dual_line
-
-dialogue_separator: "\n"
-item_separator: " / "
+separator: "\n"
 multiline_separator: "\n━━━\n"
-
-# namespace_pattern → merge_rule
-# PROVISIONAL: update after Stage 0 discovery with real namespace patterns
+item_separator: " / "
+repak_path: "C:\\Users\\noel\\Downloads\\repak\\repak.exe"
 rules: {}

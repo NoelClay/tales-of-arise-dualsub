@@ -7,3 +7,8 @@ build/
 output/
 extracted/
 *.pak
+bin/
+obj/
+*.user
+spike/bin/
+spike/obj/
