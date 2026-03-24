@@ -6,46 +6,44 @@
 
 ### 개요
 
-Steam 버전 Tales of Arise에서 영어와 한국어 자막을 동시에 표시하는 모드를 생성하는 도구입니다. 언어 학습 및 접근성 향상을 목적으로 제작되었습니다.
+Steam 버전 Tales of Arise에서 영어와 한국어 자막을 동시에 표시하는 모드를 생성하는 C# 도구입니다. 언어 학습 및 접근성 향상을 목적으로 제작되었습니다.
 
 ### 동작 방식
 
-두 단계로 구성된 워크플로우를 사용합니다.
+1. 게임 PAK 아카이브에서 `en-US` 및 `ko-KR` 텍스트 파일을 추출합니다.
+2. 두 언어의 자막을 병합합니다.
+3. repak을 사용하여 모드 PAK 파일을 생성하고 게임 디렉토리에 설치합니다.
 
-1. **추출 단계**: FModel을 사용하여 게임의 `.locres` 파일을 추출합니다.
-2. **생성 단계**: 이 도구를 실행하여 두 언어의 자막을 병합하고 모드 PAK 파일을 생성합니다.
+내부적으로 AES 키를 사용하여 PAK 파일을 복호화하고, UAssetAPI로 StringDictionary 에셋을 파싱하며, repak으로 PAK 입출력을 처리합니다.
 
 ### 사전 요구 사항
 
-- Python 3.10 이상
-- [FModel](https://fmodel.app/) — 게임 에셋에서 `.locres` 파일 추출용
-- [repak](https://github.com/trumank/repak) — PAK 파일 패키징용
+- [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- [repak](https://github.com/trumank/repak) — PAK 파일 패키징용 (PATH에 등록 필요)
+- Tales of Arise (Steam 정품)
 
 ### 빠른 시작
 
-**1. 의존성 설치**
+**1. 저장소 클론**
 
-```bash
-pip install -r requirements.txt
+```
+git clone https://github.com/your-repo/tales-of-arise-dualsub.git
+cd tales-of-arise-dualsub
 ```
 
-**2. FModel로 locres 파일 추출**
+**2. 빌드**
 
-FModel을 실행하고 Tales of Arise 게임 디렉토리를 지정한 후, `Game/Localization` 경로 아래의 `.locres` 파일들을 추출합니다. 추출된 파일들을 `./extracted` 폴더에 저장합니다.
-
-**3. 미리보기**
-
-```bash
-python -m dualsub preview --locres-dir ./extracted --primary en --secondary ko
+```
+dotnet build DualSub.sln
 ```
 
-**4. 모드 생성 및 설치**
+**3. 모드 생성 및 설치**
 
-```bash
-python -m dualsub generate --locres-dir ./extracted --game-dir "D:\SteamLibrary\steamapps\common\Tales of Arise"
+```
+dotnet run --project src/DualSub -- all --game-dir "D:\SteamLibrary\steamapps\common\Tales of Arise"
 ```
 
-**5. 게임 실행**
+**4. 게임 실행**
 
 Steam에서 Tales of Arise를 실행합니다. 이중 자막이 적용된 상태로 시작됩니다.
 
@@ -53,15 +51,12 @@ Steam에서 Tales of Arise를 실행합니다. 이중 자막이 적용된 상태
 
 | 명령어 | 설명 |
 |--------|------|
-| `generate` | 이중 자막 모드 PAK 파일 생성 및 설치 |
-| `discover` | 추출된 locres 파일과 사용 가능한 언어 탐색 |
-| `preview` | 자막 병합 결과 미리보기 |
-| `install` | 생성된 PAK 파일을 게임 디렉토리에 설치 |
+| `all` | 추출, 병합, PAK 생성, 설치를 한 번에 실행 |
 | `uninstall` | 설치된 모드 제거 |
 
 ### 설정
 
-YAML 설정 파일을 통해 자막 병합 규칙을 커스터마이징할 수 있습니다. 설정 파일은 `config/` 디렉토리에 위치합니다.
+`config/default.yaml` 파일에서 AES 키, 언어 설정, 자막 병합 규칙을 변경할 수 있습니다.
 
 ### 법적 고지
 
@@ -76,46 +71,44 @@ YAML 설정 파일을 통해 자막 병합 규칙을 커스터마이징할 수 �
 
 ### Overview
 
-A tool that generates a mod for Tales of Arise (Steam) to display both English and Korean subtitles simultaneously. Designed for language learning and accessibility.
+A C# tool that generates a mod for Tales of Arise (Steam) to display both English and Korean subtitles simultaneously. Designed for language learning and accessibility.
 
 ### How It Works
 
-Two-stage workflow:
+1. Extracts `en-US` and `ko-KR` text files from the game's PAK archives.
+2. Merges subtitles from both languages.
+3. Builds a mod PAK file with repak and installs it into the game directory.
 
-1. **Extract stage**: Use FModel to extract `.locres` files from the game.
-2. **Generate stage**: Run this tool to merge subtitles from both languages and produce a mod PAK file.
+Internally it decrypts PAK files using an AES key, parses StringDictionary assets via UAssetAPI, and handles PAK I/O through repak.
 
 ### Prerequisites
 
-- Python 3.10+
-- [FModel](https://fmodel.app/) — for extracting `.locres` files from game assets
-- [repak](https://github.com/trumank/repak) — for PAK file packaging
+- [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- [repak](https://github.com/trumank/repak) — for PAK packaging (must be on PATH)
+- Tales of Arise (Steam, legitimate copy)
 
 ### Quick Start
 
-**1. Install dependencies**
+**1. Clone the repository**
 
-```bash
-pip install -r requirements.txt
+```
+git clone https://github.com/your-repo/tales-of-arise-dualsub.git
+cd tales-of-arise-dualsub
 ```
 
-**2. Extract locres files with FModel**
+**2. Build**
 
-Open FModel and point it at your Tales of Arise game directory. Extract the `.locres` files found under `Game/Localization`. Save the extracted files into `./extracted`.
-
-**3. Preview the merged subtitles**
-
-```bash
-python -m dualsub preview --locres-dir ./extracted --primary en --secondary ko
+```
+dotnet build DualSub.sln
 ```
 
-**4. Generate and install the mod**
+**3. Generate and install the mod**
 
-```bash
-python -m dualsub generate --locres-dir ./extracted --game-dir "D:\SteamLibrary\steamapps\common\Tales of Arise"
+```
+dotnet run --project src/DualSub -- all --game-dir "D:\SteamLibrary\steamapps\common\Tales of Arise"
 ```
 
-**5. Launch the game**
+**4. Launch the game**
 
 Start Tales of Arise through Steam. Both subtitle tracks will be displayed simultaneously.
 
@@ -123,15 +116,12 @@ Start Tales of Arise through Steam. Both subtitle tracks will be displayed simul
 
 | Command | Description |
 |---------|-------------|
-| `generate` | Merge subtitles and generate/install the mod PAK |
-| `discover` | Scan extracted locres files and list available languages |
-| `preview` | Preview the merged subtitle output before generating |
-| `install` | Install a previously generated PAK into the game directory |
+| `all` | Run the full pipeline: extract, merge, pack, install |
 | `uninstall` | Remove the installed mod from the game directory |
 
 ### Configuration
 
-Subtitle merge rules can be customized via a YAML configuration file located in the `config/` directory.
+Edit `config/default.yaml` to change the AES key, source languages, and subtitle merge rules.
 
 ### Legal Notice
 
